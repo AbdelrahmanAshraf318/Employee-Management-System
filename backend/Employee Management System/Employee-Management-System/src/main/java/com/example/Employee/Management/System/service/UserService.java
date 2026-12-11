@@ -58,7 +58,9 @@ public class UserService
         String encodedPassword = encoder.encode(request.getPassword());
         user.setPassword(encodedPassword);
         user.setEmail(request.getEmail());
-        user.setRole(Role.valueOf(request.getRole()));
+        if (userRepo.existsByUsernameIgnoreCase(request.getUsername()) || userRepo.existsByEmailIgnoreCase(request.getEmail()))
+            throw new IllegalArgumentException("Username or email is already registered");
+        user.setRole(Role.EMPLOYEE);
         userRepo.save(user);
 
         Authentication authentication = authenticationManager.authenticate(
@@ -80,7 +82,7 @@ public class UserService
     }
 
 
-    @CacheEvict(cacheNames = "users", key = "#user.id")
+    @CacheEvict(cacheNames = "users", key = "#id")
     public ResponseEntity<?> updateUser(UUID id, Map<String, Object> updates)
     {
         Optional<User> existingUser = userRepo.findById(id);
@@ -91,6 +93,7 @@ public class UserService
         User user = existingUser.get();
         updates.forEach(
                 (key, value) -> {
+                    if (!key.equals("name") && !key.equals("email")) return;
                     Field field = ReflectionUtils.findField(User.class, key);
                     if (field != null)
                     {

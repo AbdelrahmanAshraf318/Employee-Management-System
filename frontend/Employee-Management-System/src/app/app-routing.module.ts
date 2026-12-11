@@ -4,16 +4,20 @@ import { UserComponent } from './components/user/user.component';
 import { LoginComponent } from './components/login/login.component';
 import { SignupComponent } from './components/signup/signup.component';
 import { AuthGuard } from './guards/auth.guard';
+import { HomeComponent } from './components/home/home.component';
+import { EmployeeComponentComponent } from './components/employee-component/employee-component.component';
 
-export const routes: Routes = [     // show Home at “/”
+export const routes: Routes = [
+  { path: '', component: HomeComponent },
   { path: 'login',   component: LoginComponent },       // show Login at “/login”
-  { path: 'register',    component: SignupComponent },
+  { path: 'register', redirectTo: 'login', pathMatch: 'full' },
+  { path: 'dashboard', component: EmployeeComponentComponent, canActivate: [AuthGuard] },
   {
     path: 'user',
-    component: UserComponent,
-    canActivate: [AuthGuard],
+    redirectTo: 'dashboard',
+    pathMatch: 'full'
   },
-  { path: '**',      redirectTo: '' }                   // catch-all → home
+  { path: '**', redirectTo: '' }
 ];
 
 @NgModule({

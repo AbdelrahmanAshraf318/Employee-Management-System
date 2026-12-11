@@ -15,4 +15,11 @@ public interface EmployeeRepo extends JpaRepository<Employee, UUID>
 {
     // Custom query to find all employees by company ID
     List<Employee> findByCompanyId(UUID companyId);
+    List<Employee> findByCompanyIdAndEnabledTrue(UUID companyId);
+    long countByCompanyId(UUID companyId);
+    long countByCompanyIdAndEnabledTrue(UUID companyId);
+    long countByDepartmentId(UUID departmentId);
+    long countByDepartmentIdAndEnabledTrue(UUID departmentId);
+    boolean existsByUsernameIgnoreCase(String username);
+    boolean existsByEmailIgnoreCase(String email);
 }

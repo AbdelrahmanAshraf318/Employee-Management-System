@@ -1,7 +1,6 @@
 package com.example.Employee.Management.System.models;
 
 
-import jakarta.annotation.Nullable;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.AllArgsConstructor;
@@ -10,6 +9,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 
 @Entity
 @Setter
@@ -23,10 +23,10 @@ public class Employee extends User
     @Column(name = "designation", nullable = false)
     private String designation; // Position or title
 
-    @Column(name = "hired_On")
+    @Column(name = "hired_on")
     private LocalDate hiredOn;
 
-    @Column(name = "days_Employed", nullable = true) // Count automatically in the database
+    @Column(name = "days_employed", nullable = true)
     private int daysEmployed;
 
 
@@ -48,7 +48,7 @@ public class Employee extends User
 
 
     @Pattern(regexp = "^[0-9]{11}$", message = "Phone number must be 11 digits")
-    @Column(name = "phone_Number")
+    @Column(name = "phone_number")
     private String phoneNumber;
 
 
@@ -61,8 +61,11 @@ public class Employee extends User
     @JoinColumn(name = "company_id", nullable = false)
     private Company company; // Reference to Company entity
 
-    @OneToOne
-    @JoinColumn(name = "id")
-    private User user;
+    @PrePersist
+    @PreUpdate
+    private void refreshCalculatedFields() {
+        if (hiredOn != null) daysEmployed = (int) Math.max(0, ChronoUnit.DAYS.between(hiredOn, LocalDate.now()));
+        salary = workingHours * hourly_rate;
+    }
 
 }

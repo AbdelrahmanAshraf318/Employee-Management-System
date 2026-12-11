@@ -1,69 +1,45 @@
 package com.example.Employee.Management.System.controller;
 
-
-import com.example.Employee.Management.System.dtos.CompanyDTO;
-import com.example.Employee.Management.System.models.Company;
+import com.example.Employee.Management.System.dtos.CompanyNameRequest;
+import com.example.Employee.Management.System.dtos.CompanyResponse;
+import com.example.Employee.Management.System.dtos.MembershipResponse;
 import com.example.Employee.Management.System.service.CompanyService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
 import java.util.List;
 import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/companies")
-public class CompanyController
-{
+public class CompanyController {
     private final CompanyService companyService;
-
-    // Using Constructor Injection
-    public CompanyController(CompanyService companyService)
-    {
-        this.companyService = companyService;
-    }
+    public CompanyController(CompanyService companyService) { this.companyService = companyService; }
 
     @PostMapping
-    public ResponseEntity<?> addCompany(@RequestBody @Valid Company company)
-    {
-        Company createdCompany = companyService.createCompany(company);
-        return ResponseEntity.status(HttpStatus.CREATED).body(createdCompany);
-    }
+    @PreAuthorize("hasAnyAuthority('ADMIN','MANAGER')")
+    @ResponseStatus(HttpStatus.CREATED)
+    public CompanyResponse create(@Valid @RequestBody CompanyNameRequest request) { return companyService.create(request.company_name()); }
 
+    @GetMapping("/{companyName}/company")
+    public UUID getIdByName(@PathVariable String companyName) { return companyService.getCompanyIdByName(companyName); }
 
-    @GetMapping("/{company_name}/company")
-    public UUID getCompanyIdByName(@PathVariable String company_name)
-    {
-        return companyService.getCompanyIdByName(company_name);
-    }
-
-    // Get all companies
     @GetMapping
-    public List<Company> getAllCompanies()
-    {
-        return companyService.getAllCompanies();
-    }
+    public List<CompanyResponse> list() { return companyService.list(); }
 
-    // Get a specific company
+    @GetMapping("/workspaces")
+    public List<MembershipResponse> workspaces() { return companyService.workspaces(); }
+
     @GetMapping("/{id}")
-    public Company getCompany(@PathVariable UUID id)
-    {
-        return companyService.getCompany(id);
-    }
+    public CompanyResponse get(@PathVariable UUID id) { return companyService.get(id); }
 
-    // Update a company
     @PatchMapping("/{id}")
-    public CompanyDTO updateCompany(UUID id, @RequestBody CompanyDTO companyDTO)
-    {
-        return companyService.updateCompany(id, companyDTO);
+    public CompanyResponse update(@PathVariable UUID id, @Valid @RequestBody CompanyNameRequest request) {
+        return companyService.update(id, request.company_name());
     }
 
-    // Delete a company
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteCompany(@PathVariable UUID id)
-    {
-        companyService.deleteCompany(id);
-        return ResponseEntity.ok().build();
-    }
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable UUID id) { companyService.delete(id); }
 }

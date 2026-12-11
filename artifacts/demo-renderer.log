@@ -1,0 +1,7 @@
+Demo renderer ready at http://127.0.0.1:8765
+"GET / HTTP/1.1" 200 -
+"GET / HTTP/1.1" 200 -
+code 404, message Not Found
+"GET /favicon.ico HTTP/1.1" 404 -
+"POST /upload HTTP/1.1" 200 -
+Saved emberwork-hr-platform-demo.webm (333534 bytes)

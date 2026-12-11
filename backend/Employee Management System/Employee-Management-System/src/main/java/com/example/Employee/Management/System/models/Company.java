@@ -24,18 +24,21 @@ public class Company
             name = "UUID",
             strategy = "org.hibernate.id.UUIDGenerator"
     )
-    @Column(name = "company_id", columnDefinition = "RAW(16)", unique = true, nullable = false)
+    @Column(name = "company_id", columnDefinition = "BINARY(16)", unique = true, nullable = false)
     private UUID id;
 
     @NotBlank(message = "Company name is mandatory")
     @Column(name = "company_name", unique = true, nullable = false) // Enforce uniqueness
     private String company_name;
 
-    @Column(name = "numberOfDepartments", nullable = false, columnDefinition = "int default 0")
+    @Column(name = "number_of_departments", nullable = false, columnDefinition = "int default 0")
     private int numberOfDepartments;
 
-    @Column(name = "numberOfEmployees", nullable = true, columnDefinition = "int default 0")
+    @Column(name = "number_of_employees", nullable = false, columnDefinition = "int default 0")
     private int numberOfEmployees;
+
+    @Column(name = "active", nullable = false, columnDefinition = "boolean not null default true")
+    private boolean active = true;
 
     @OneToMany(mappedBy = "company", cascade = CascadeType.ALL, orphanRemoval = true) // One-to-Many relationship
     private List<Department> departments;

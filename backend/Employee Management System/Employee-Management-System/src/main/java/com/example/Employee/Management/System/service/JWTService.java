@@ -48,6 +48,7 @@ public class JWTService
         logger.info("User Principal : {}", userPrincipal);
 
         return Jwts.builder().subject(userPrincipal.getUsername()).
+                claim("role", userPrincipal.getAuthorities().stream().findFirst().map(authority -> authority.getAuthority()).orElse("EMPLOYEE")).
                 issuedAt(now).expiration(expiry)
                 .signWith(Keys.hmacShaKeyFor(secretKey.getBytes()), SignatureAlgorithm.HS512)
                 .compact();

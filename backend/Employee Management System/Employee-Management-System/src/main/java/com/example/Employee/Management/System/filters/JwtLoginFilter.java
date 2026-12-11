@@ -40,8 +40,7 @@ public class JwtLoginFilter extends UsernamePasswordAuthenticationFilter
 
             LoginRequestDTO loginRequest = new ObjectMapper().readValue(request.getInputStream(), LoginRequestDTO.class);
 
-            logger.info("Extracted credentials - Username: '{}', Password: '{}'",
-                    loginRequest.getUsername(), loginRequest.getPassword());
+            logger.info("Credentials received for username: '{}'", loginRequest.getUsername());
 
             UsernamePasswordAuthenticationToken authRequest =
                     new UsernamePasswordAuthenticationToken(

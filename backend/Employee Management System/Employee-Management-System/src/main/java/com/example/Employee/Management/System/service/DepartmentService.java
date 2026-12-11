@@ -1,98 +1,72 @@
 package com.example.Employee.Management.System.service;
 
-import com.example.Employee.Management.System.dtos.DepartmentDTO;
-import com.example.Employee.Management.System.exception.ResourceNotFoundException;
+import com.example.Employee.Management.System.dtos.DepartmentResponse;
 import com.example.Employee.Management.System.models.Company;
 import com.example.Employee.Management.System.models.Department;
+import com.example.Employee.Management.System.models.MembershipRole;
 import com.example.Employee.Management.System.repository.CompanyRepo;
 import com.example.Employee.Management.System.repository.DepartmentRepo;
+import com.example.Employee.Management.System.repository.EmployeeRepo;
 import jakarta.persistence.EntityNotFoundException;
+import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
-
 import java.util.List;
 import java.util.UUID;
 
 @Service
-public class DepartmentService
-{
-    private final DepartmentRepo departmentRepo;
-    private final CompanyRepo companyRepo;
-
-    public DepartmentService(DepartmentRepo departmentRepo, CompanyRepo companyRepo)
-    {
-        this.departmentRepo = departmentRepo;
-        this.companyRepo = companyRepo;
+public class DepartmentService {
+    private final DepartmentRepo departments;
+    private final CompanyRepo companies;
+    private final EmployeeRepo employees;
+    private final TenantAccessService tenantAccess;
+    private final AuditService audit;
+    public DepartmentService(DepartmentRepo departments, CompanyRepo companies, EmployeeRepo employees, TenantAccessService tenantAccess, AuditService audit) {
+        this.departments = departments; this.companies = companies; this.employees = employees; this.tenantAccess = tenantAccess; this.audit=audit;
     }
 
-    //Get All Departments in a specific company
-    public List<Department> getDepartmentsByCompany(UUID company_id)
-    {
-        return departmentRepo.findByCompanyId(company_id);
+    public List<DepartmentResponse> list(UUID companyId) {
+        tenantAccess.requireMembership(companyId);
+        companies.findById(companyId).orElseThrow(() -> new EntityNotFoundException("Company not found"));
+        return departments.findByCompanyId(companyId).stream().map(this::toResponse).toList();
     }
 
-    // Delete a specific Department
-    public void deleteDepartmentByCompany(UUID dept_id, UUID comp_id)
-    {
-        if(!companyRepo.existsById(comp_id))
-        {
-            throw new ResourceNotFoundException("Company not found");
-        }
-        // Check if the department exists for the given company
-        if (!departmentRepo.existsByIdAndCompanyId(dept_id, comp_id)) {
-            throw new ResourceNotFoundException("Department not found in the specified company");
-        }
-        departmentRepo.deleteByIdAndCompanyId(dept_id, comp_id);
+    @Transactional
+    public DepartmentResponse create(UUID companyId, String name) {
+        tenantAccess.requireMembership(companyId, MembershipRole.OWNER, MembershipRole.HR_ADMIN, MembershipRole.MANAGER);
+        Company company = companies.findById(companyId).orElseThrow(() -> new EntityNotFoundException("Company not found"));
+        String normalized = name.trim();
+        if (departments.departmentNameExists(companyId, normalized)) throw new IllegalArgumentException("Department name already exists in this company");
+        Department department = new Department(); department.setDept_name(normalized); department.setCompany(company); department.setNumberOfEmployees(0);
+        Department saved = departments.save(department);
+        company.setNumberOfDepartments((int) departments.countByCompanyId(companyId));
+        audit.record(companyId,"department.created","Department",saved.getId(),"Created department " + saved.getDept_name());
+        return toResponse(saved);
     }
 
-    // Insert a department into a specific company
-    public Department createDepartmentByCompany(Department department, UUID comp_id)
-    {
-        Company company = companyRepo.findById(comp_id)
-                .orElseThrow(() -> new EntityNotFoundException("Company not found"));
-
-        if(departmentRepo.existsByIdAndCompanyId(department.getId(), comp_id))
-        {
-            throw new IllegalArgumentException("Department already exists in the specified company");
-        }
-        department.setCompany(company);
-
-        return departmentRepo.save(department);
+    @Transactional
+    public DepartmentResponse update(UUID companyId, UUID departmentId, String name) {
+        tenantAccess.requireMembership(companyId, MembershipRole.OWNER, MembershipRole.HR_ADMIN, MembershipRole.MANAGER);
+        Department department = departments.findByIdAndCompanyId(departmentId, companyId).orElseThrow(() -> new EntityNotFoundException("Department not found"));
+        String normalized = name.trim();
+        if (!department.getDept_name().equalsIgnoreCase(normalized) && departments.departmentNameExists(companyId, normalized))
+            throw new IllegalArgumentException("Department name already exists in this company");
+        department.setDept_name(normalized);
+        Department saved=departments.save(department);
+        audit.record(companyId,"department.renamed","Department",saved.getId(),"Renamed department");
+        return toResponse(saved);
     }
 
-    // Update a department into a specific company
-    public DepartmentDTO UpdateDepartmentByCompany(DepartmentDTO departmentDTO, UUID comp_id, UUID dept_id)
-    {
-        // Retrieve the company
-        Company company = companyRepo.findById(comp_id)
-                .orElseThrow(() -> new EntityNotFoundException("Company not found"));
-
-        // Retrieve the department
-        Department department = departmentRepo.findById(dept_id)
-                .orElseThrow(() -> new EntityNotFoundException("Department not found"));
-
-        // Ensure that the department is inside the specific company
-        if (!department.getCompany().getId().equals(comp_id)) {
-            throw new IllegalArgumentException("The department does not belong to the specified company");
-        }
-
-
-
-        // Update modifiable fields
-        department.setDept_name(departmentDTO.getDept_name());
-        department.setCompany(departmentDTO.getCompany());
-        department.setEmployees(departmentDTO.getEmployees());
-        department.setNumberOfEmployees(departmentDTO.getNumberOfEmployees());
-
-        Department updatedDept = departmentRepo.save(department);
-
-        // Return the updated department
-        return new DepartmentDTO(
-                updatedDept.getCompany(),
-                updatedDept.getDept_name(),
-                updatedDept.getNumberOfEmployees(),
-                updatedDept.getEmployees()
-        );
+    @Transactional
+    public void delete(UUID companyId, UUID departmentId) {
+        tenantAccess.requireMembership(companyId, MembershipRole.OWNER, MembershipRole.HR_ADMIN);
+        Department department = departments.findByIdAndCompanyId(departmentId, companyId).orElseThrow(() -> new EntityNotFoundException("Department not found"));
+        if (employees.countByDepartmentId(departmentId) > 0) throw new IllegalArgumentException("Move or remove department employees before deleting it");
+        departments.delete(department);
+        companies.findById(companyId).ifPresent(company -> company.setNumberOfDepartments((int) departments.countByCompanyId(companyId)));
+        audit.record(companyId,"department.deleted","Department",departmentId,"Deleted empty department " + department.getDept_name());
     }
 
-
+    private DepartmentResponse toResponse(Department d) {
+        return new DepartmentResponse(d.getId(), d.getCompany().getId(), d.getDept_name(), (int) employees.countByDepartmentIdAndEnabledTrue(d.getId()));
+    }
 }

@@ -1,7 +1,6 @@
-import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
-import { error } from 'console';
 import { map, Observable } from 'rxjs';
 
 @Injectable({
@@ -31,9 +30,15 @@ export class AuthService {
     );
   }
 
-  login(userData: any): Observable<any> 
-  {
-    return this.http.post(`${this.apiUrl}/login`, userData);
+  login(userData: { username: string; password: string }): Observable<{ token: string }> {
+    return this.http.post(`${this.apiUrl}/login`, userData, { observe: 'response' }).pipe(
+      map(response => {
+        const authorization = response.headers.get('Authorization') || '';
+        const token = authorization.replace(/^Bearer\s+/i, '') || (response.body as any)?.token;
+        if (!token) throw new Error('The server did not return an authentication token.');
+        return { token };
+      })
+    );
   }
 
   saveToken(token : string): void
@@ -51,17 +56,28 @@ export class AuthService {
     return this.getToken() != null;
   }
 
+  getRole(): string | null {
+    const token = this.getToken();
+    if (!token) return null;
+    try {
+      const encoded = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      const payload = JSON.parse(atob(encoded.padEnd(Math.ceil(encoded.length / 4) * 4, '=')));
+      return payload.role || null;
+    } catch { return null; }
+  }
+
+  hasManagementAccess(): boolean {
+    return ['ADMIN', 'MANAGER'].includes(this.getRole() || '');
+  }
+
   logout() : void
   {
     localStorage.removeItem('token');
   }
 
-  getCompanyIdByName(company_name: string): Observable<{id: number; name: string}>
+  getCompanyIdByName(company_name: string): Observable<string>
   {
-    return this.http.get<{id: number; name: string}>(
-      `${this.baseUrl}/api/companies/${encodeURIComponent(company_name)}/company`,
-      { withCredentials: true }
-);
+    return this.http.get<string>(`${this.baseUrl}/api/companies/${encodeURIComponent(company_name)}/company`);
   }
 
 
@@ -73,6 +89,6 @@ export class AuthService {
 
 
   fetchUser(): Observable<any>{
-    return this.http.get(this.baseUrl + '/user', {withCredentials: true});
+    return this.http.get(this.baseUrl + '/user');
   }
 }

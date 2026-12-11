@@ -27,7 +27,7 @@ public class CustomUserDetailsService implements UserDetailsService
                 .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
 
         logger.info("Load User by Username: {}", username);
-        logger.debug("Loaded user: {}  with password hash: {}", username, user.getPassword());
+        logger.debug("Loaded user: {}", username);
         return new UserPrincipal(user);
     }
 

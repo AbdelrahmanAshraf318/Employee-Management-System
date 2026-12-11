@@ -1,6 +1,8 @@
 import { Component, HostListener } from '@angular/core';
 import { ViewportScroller } from '@angular/common';
 import { NgbCollapse } from '@ng-bootstrap/ng-bootstrap';
+import { AuthService } from '../../services/auth/auth.service';
+import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-navbar',
@@ -11,7 +13,9 @@ export class NavbarComponent {
   isCollapsed = true;
   isScrolled = false;
 
-  constructor(private viewportScroller: ViewportScroller) {}
+  constructor(private viewportScroller: ViewportScroller, public auth: AuthService, public router: Router) {}
+
+  logout(): void { this.auth.logout(); this.router.navigate(['/']); }
 
   @HostListener('window:scroll', [])
   onWindowScroll() {

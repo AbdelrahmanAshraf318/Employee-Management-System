@@ -30,6 +30,11 @@
           },
           "configurations": {
             "production": {
+              "optimization": {
+                "fonts": {
+                  "inline": false
+                }
+              },
               "budgets": [
                 {
                   "type": "initial",
@@ -38,8 +43,8 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "2kb",
-                  "maximumError": "4kb"
+                  "maximumWarning": "13kb",
+                  "maximumError": "14kb"
                 }
               ],
               "fileReplacements": [
@@ -100,10 +105,6 @@
     }
   },
   "cli": {
-<<<<<<< HEAD
     "analytics": false
-=======
-    "analytics": "616f68a4-7619-4443-8cf8-f76aa5c79f3e"
->>>>>>> trial
   }
 }

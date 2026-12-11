@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotBlank;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.*;
 import org.hibernate.annotations.GenericGenerator;
 import org.springframework.security.core.GrantedAuthority;
@@ -36,7 +37,7 @@ public class User implements Serializable
             name = "UUID",
             strategy = "org.hibernate.id.UUIDGenerator"
     )
-    @Column(name = "user_id", columnDefinition = "RAW(16)", unique = true, nullable = false)
+    @Column(name = "user_id", columnDefinition = "BINARY(16)", unique = true, nullable = false)
     private UUID id;
 
     @NotBlank(message = "Email is mandatory")  // Validates non-null and non-empty
@@ -56,6 +57,7 @@ public class User implements Serializable
 
     @NotBlank(message = "Password is mandatory")
     @Size(min = 8, message = "Password must be at least 8 characters long")
+    @JsonIgnore
     @Column(name = "password")
     private String password;
 
@@ -64,7 +66,7 @@ public class User implements Serializable
     @Column(name = "role", nullable = false)
     private Role role;
 
-    @OneToOne(mappedBy = "user", cascade = CascadeType.ALL)
-    private Employee employee;
+    @Column(name = "enabled", nullable = false, columnDefinition = "boolean not null default true")
+    private boolean enabled = true;
 
 }

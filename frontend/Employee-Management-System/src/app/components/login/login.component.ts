@@ -3,6 +3,7 @@ import { Component, OnInit } from '@angular/core';
 import { HttpClient, HttpParams, HttpHeaders } from '@angular/common/http';
 import { AuthService } from '../../services/auth/auth.service';
 import { Route, Router } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 
 @Component({
   selector: 'app-login',
@@ -20,10 +21,13 @@ export class LoginComponent implements OnInit {
   }
 
   constructor(private authService: AuthService, 
-    private router: Router, private http: HttpClient
+    private router: Router, private http: HttpClient, private route: ActivatedRoute
   ) { }
 
   ngOnInit(): void {
+    if (this.route.snapshot.queryParamMap.get('restricted') === 'true') {
+      this.errorMsg = 'Your account does not have manager or admin access to this workspace.';
+    }
   }
 
   togglePasswordVisibility() {
@@ -37,10 +41,10 @@ export class LoginComponent implements OnInit {
     this.authService.login(this.loginData).subscribe({
       next: (res) => {
         this.authService.saveToken(res.token);
-        this.router.navigate(['/user']);
+        this.router.navigate(['/dashboard']);
       },
       error: (err) => {
-        console.log(err);
+        this.errorMsg = err.status === 401 ? 'That username and password do not match.' : (err.error?.message || 'Unable to sign in right now. Please try again.');
       }
     }) 
   }

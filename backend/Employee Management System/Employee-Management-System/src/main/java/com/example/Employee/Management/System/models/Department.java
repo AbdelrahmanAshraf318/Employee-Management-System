@@ -29,7 +29,7 @@ public class Department
             name = "UUID",
             strategy = "org.hibernate.id.UUIDGenerator"
     )
-    @Column(name = "department_id", columnDefinition = "RAW(16)", unique = true, nullable = false)
+    @Column(name = "department_id", columnDefinition = "BINARY(16)", unique = true, nullable = false)
     private UUID id;
 
 
@@ -38,10 +38,10 @@ public class Department
     private Company company; // Reference to Company entity
 
     @NotBlank(message = "Department name is mandatory")
-    @Column(name = "dept_name", unique = true, nullable = false) // Enforce uniqueness
+    @Column(name = "dept_name", nullable = false)
     private String dept_name;
 
-    @Column(name = "numberOfEmployees", nullable = false)
+    @Column(name = "number_of_employees", nullable = false, columnDefinition = "int default 0")
     private int numberOfEmployees;
 
 
